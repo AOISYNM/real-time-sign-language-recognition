@@ -1,2 +1,2 @@
 # real-time-sign-language-recognition
-Upcoming soon
+Studies going on data is prepared and is being processed currwntly
