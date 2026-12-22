@@ -4,6 +4,7 @@ import { initializeLandmarker } from "../utils/landmarkDetector";
 import { processFrame } from "../utils/frameProcessor";
 import { startCamera, stopCamera } from "../utils/camera";
 import { SequenceBuffer } from "../utils/sequenceBuffer";
+import { GestureDetector } from "../utils/gestureDetector";
 import {
   createPredictionSocket,
   sendSequence,
@@ -14,14 +15,18 @@ export default function CameraView() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const socketRef = useRef<WebSocket | null>(null);
+
   const sequenceBufferRef = useRef(new SequenceBuffer());
-  const waitingForPredictionRef = useRef(false);
+  const gestureDetectorRef = useRef(new GestureDetector());
 
   const [status, setStatus] = useState("Initializing...");
   const [cameraOn, setCameraOn] = useState(false);
   const [detection, setDetection] = useState("Waiting for camera...");
+  const [gestureStatus, setGestureStatus] = useState("Waiting");
   const [bufferCount, setBufferCount] = useState(0);
-  const [prediction, setPrediction] = useState<PredictionResult | null>(null);
+  const [completedFrames, setCompletedFrames] = useState(0);
+  const [prediction, setPrediction] =
+    useState<PredictionResult | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -31,10 +36,14 @@ export default function CameraView() {
         setStatus("Loading MediaPipe...");
         await initializeLandmarker();
 
-        if (mounted) setStatus("Ready. Start your camera.");
+        if (mounted) {
+          setStatus("Ready. Start your camera.");
+        }
       } catch (error) {
         console.error(error);
-        if (mounted) setStatus("MediaPipe initialization failed.");
+        if (mounted) {
+          setStatus("MediaPipe initialization failed.");
+        }
       }
     }
 
@@ -74,16 +83,62 @@ export default function CameraView() {
         processing = true;
 
         try {
-          const result = await processFrame(video, performance.now());
+          const result = await processFrame(
+            video,
+            performance.now()
+          );
 
           if (!active) return;
 
-          sequenceBufferRef.current.addFrame({
+          const frame = {
             features: result.features,
             masks: result.masks,
-          });
+          };
 
-          setBufferCount(sequenceBufferRef.current.length);
+          const gesture = gestureDetectorRef.current.detect(frame);
+
+          if (gesture.gestureEnded) {
+            const completedSequence =
+              sequenceBufferRef.current.finishGesture();
+
+            if (completedSequence) {
+              setCompletedFrames(completedSequence.length);
+
+              console.log(
+                "Sending completed gesture:",
+                completedSequence.length,
+                "frames"
+              );
+
+              const socket = socketRef.current;
+
+              if (socket && socket.readyState === WebSocket.OPEN) {
+                try {
+                  sendSequence(
+                    socket,
+                    completedSequence.features,
+                    completedSequence.masks
+                  );
+
+                  setGestureStatus("Gesture sent. Predicting...");
+                } catch (error) {
+                  console.error("Sequence sending error:", error);
+                  setStatus("Failed to send gesture.");
+                }
+              } else {
+                setStatus("Backend is not connected.");
+              }
+            }
+
+            setBufferCount(0);
+            setGestureStatus("Gesture ended");
+          } else if (gesture.isMoving) {
+            sequenceBufferRef.current.addFrame(frame);
+            setBufferCount(sequenceBufferRef.current.length);
+            setGestureStatus("Signing...");
+          } else {
+            setGestureStatus("Waiting for movement...");
+          }
 
           setDetection(
             `Face: ${result.faceDetected ? "Yes" : "No"} | ` +
@@ -91,24 +146,6 @@ export default function CameraView() {
             `Left hand: ${result.leftHandDetected ? "Yes" : "No"} | ` +
             `Right hand: ${result.rightHandDetected ? "Yes" : "No"}`
           );
-
-          const socket = socketRef.current;
-
-          if (
-            sequenceBufferRef.current.length === 136 &&
-            socket?.readyState === WebSocket.OPEN &&
-            !waitingForPredictionRef.current
-          ) {
-            const sequence = sequenceBufferRef.current.getSequence();
-
-            waitingForPredictionRef.current = true;
-
-            sendSequence(
-              socket,
-              sequence.features,
-              sequence.masks
-            );
-          }
         } catch (error) {
           console.error("Frame processing error:", error);
         } finally {
@@ -145,31 +182,20 @@ export default function CameraView() {
           const stream = await startCamera(videoRef.current);
 
           streamRef.current = stream;
+
           sequenceBufferRef.current.clear();
-          waitingForPredictionRef.current = false;
+          gestureDetectorRef.current.reset();
 
           setBufferCount(0);
+          setCompletedFrames(0);
           setPrediction(null);
           setCameraOn(true);
+          setGestureStatus("Waiting for movement...");
           setStatus("Camera running. Backend connected.");
         } catch (error) {
           console.error(error);
           setStatus("Camera access failed.");
           socket.close();
-        }
-      };
-
-      socket.onmessage = (event) => {
-        try {
-          const result: PredictionResult = JSON.parse(event.data);
-
-          setPrediction(result);
-          waitingForPredictionRef.current = false;
-
-          console.log("Prediction:", result);
-        } catch (error) {
-          console.error("Prediction response error:", error);
-          waitingForPredictionRef.current = false;
         }
       };
 
@@ -185,6 +211,28 @@ export default function CameraView() {
 
         setCameraOn(false);
         setStatus("Backend disconnected.");
+      };
+
+      socket.onmessage = (event) => {
+        try {
+          const result = JSON.parse(event.data);
+
+          if (result.error) {
+            console.error("Backend error:", result.error);
+            setStatus(`Prediction error: ${result.error}`);
+            return;
+          }
+
+          setPrediction({
+            prediction: result.prediction,
+            confidence: result.confidence,
+          });
+
+          setGestureStatus("Prediction complete.");
+          console.log("Prediction:", result);
+        } catch (error) {
+          console.error("Prediction response error:", error);
+        }
       };
     } catch (error) {
       console.error(error);
@@ -202,11 +250,13 @@ export default function CameraView() {
     socketRef.current = null;
 
     sequenceBufferRef.current.clear();
-    waitingForPredictionRef.current = false;
+    gestureDetectorRef.current.reset();
 
     setBufferCount(0);
+    setCompletedFrames(0);
     setCameraOn(false);
     setPrediction(null);
+    setGestureStatus("Waiting");
     setStatus("Camera stopped.");
     setDetection("Waiting for camera...");
   }
@@ -227,8 +277,16 @@ export default function CameraView() {
 
       <p className="text-sm text-violet-400">{detection}</p>
 
+      <p className="text-sm text-yellow-400">
+        Gesture: {gestureStatus}
+      </p>
+
       <p className="text-sm text-gray-400">
-        Frames collected: {bufferCount} / 136
+        Current gesture: {bufferCount} / 136 frames
+      </p>
+
+      <p className="text-sm text-green-400">
+        Last completed gesture: {completedFrames} frames
       </p>
 
       {prediction && (
@@ -239,21 +297,9 @@ export default function CameraView() {
             {prediction.prediction}
           </p>
 
-          <p className="mt-1 text-sm text-gray-400">
+          <p className="mt-2 text-sm text-gray-400">
             Confidence: {(prediction.confidence * 100).toFixed(2)}%
           </p>
-
-          <h3 className="mt-5 mb-2 font-semibold">Top 5 Predictions</h3>
-
-          {prediction.top5?.map((item, index) => (
-            <div
-              key={`${item.sign}-${index}`}
-              className="flex justify-between border-b border-white/10 py-2 text-sm"
-            >
-              <span>{index + 1}. {item.sign}</span>
-              <span>{(item.confidence * 100).toFixed(2)}%</span>
-            </div>
-          ))}
         </div>
       )}
 

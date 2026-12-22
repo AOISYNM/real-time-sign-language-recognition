@@ -4,11 +4,8 @@ const WS_URL = "ws://localhost:8000/ws/predict";
 export type PredictionResult = {
   prediction: string;
   confidence: number;
-  top5: {
-    sign: string;
-    confidence: number;
-  }[];
 };
+
 
 export function createPredictionSocket() {
   const socket = new WebSocket(WS_URL);
