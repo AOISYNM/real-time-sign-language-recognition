@@ -2,7 +2,6 @@
 import asyncio
 import json
 import websockets
-import numpy as np
 
 
 async def main():
@@ -11,19 +10,39 @@ async def main():
 
     async with websockets.connect(uri) as websocket:
 
-        # Temporary random input for connection testing
-        features = np.random.rand(30, 429).tolist()
-        masks = np.ones((30, 143), dtype=int).tolist()
+        tests = [
+            {
+                "name": "Missing features",
+                "data": {"masks": [[1] * 143]}
+            },
+            {
+                "name": "Empty sequence",
+                "data": {"features": [], "masks": []}
+            },
+            {
+                "name": "Mismatched frames",
+                "data": {
+                    "features": [[0.1] * 429],
+                    "masks": []
+                }
+            },
+            {
+                "name": "Incorrect feature dimensions",
+                "data": {
+                    "features": [[0.1] * 100],
+                    "masks": [[1] * 143]
+                }
+            }
+        ]
 
-        await websocket.send(json.dumps({
-            "features": features,
-            "masks": masks
-        }))
+        for test in tests:
 
-        response = await websocket.recv()
+            await websocket.send(json.dumps(test["data"]))
 
-        print("SERVER RESPONSE:")
-        print(json.dumps(json.loads(response), indent=4))
+            response = await websocket.recv()
+
+            print(f"\n{test['name']}:")
+            print(response)
 
 
 asyncio.run(main())

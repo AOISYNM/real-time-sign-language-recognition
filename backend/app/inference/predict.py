@@ -289,8 +289,6 @@ def predict_sign(
         })
 
     return {
-        "predicted_sign": predicted_sign,
-        "class_index": predicted_index,
-        "confidence": confidence,
-        "top5": top5
-    }
+    "prediction": predicted_sign,
+    "confidence": confidence
+}
