@@ -3,7 +3,6 @@ import Header from "./Header";
 import CameraStage from "./CameraStage";
 import PredictionPanel from "./PredictionPanel";
 import Controls from "./Controls";
-import "./fonts.css";
 
 export default function CameraView() {
   const r = useSignRecognition();
