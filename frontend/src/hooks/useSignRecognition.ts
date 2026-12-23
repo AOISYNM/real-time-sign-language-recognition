@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { initializeLandmarker } from "../utils/landmarkDetector";
+import { clearCanvas, drawLandmarks } from "../utils/drawLandmarks";
 import { processFrame } from "../utils/frameProcessor";
 import { startCamera, stopCamera } from "../utils/camera";
 import { SequenceBuffer } from "../utils/sequenceBuffer";
@@ -19,11 +20,14 @@ export type Detection = {
 
 export function useSignRecognition() {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const showLandmarksRef = useRef(false);
   const streamRef = useRef<MediaStream | null>(null);
   const socketRef = useRef<WebSocket | null>(null);
   const bufferRef = useRef(new SequenceBuffer());
   const detectorRef = useRef(new GestureDetector());
 
+  const [showLandmarks, setShowLandmarks] = useState(false);
   const [status, setStatus] = useState("Loading hand tracking…");
   const [modelReady, setModelReady] = useState(false);
   const [starting, setStarting] = useState(false);
@@ -47,6 +51,7 @@ export function useSignRecognition() {
       stopCamera(streamRef.current);
       streamRef.current = null;
     }
+    clearCanvas(canvasRef.current);
     bufferRef.current.clear();
     detectorRef.current.reset();
     setStarting(false);
@@ -100,6 +105,10 @@ export function useSignRecognition() {
         try {
           const result = await processFrame(video, performance.now());
           if (!active) return;
+
+          if (showLandmarksRef.current && canvasRef.current) {
+            drawLandmarks(canvasRef.current, video, result.landmarks);
+          }
 
           const frame = { features: result.features, masks: result.masks };
           const gesture = detectorRef.current.detect(frame);
@@ -227,7 +236,15 @@ export function useSignRecognition() {
     setStatus("Camera stopped.");
   }
 
+  function toggleLandmarks() {
+    const next = !showLandmarksRef.current;
+    showLandmarksRef.current = next;
+    setShowLandmarks(next);
+    if (!next) clearCanvas(canvasRef.current);
+  }
+
   return {
+    canvasRef, showLandmarks, toggleLandmarks,
     videoRef, status, modelReady, starting, cameraOn, signing,
     predicting, bufferCount, detection, prediction, start, stop,
   };

@@ -1,7 +1,7 @@
 import type { useTranscript } from "../hooks/useTranscript";
 
 const button =
-  "min-h-11 flex-1 rounded-xl text-sm font-medium ring-1 ring-slate-200 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-indigo-600 disabled:opacity-40";
+  "min-h-11 flex-1 rounded-xl text-sm font-medium ring-1 ring-slate-200 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:opacity-40";
 
 export default function Transcript({ words, sentence, undo, clear }: ReturnType<typeof useTranscript>) {
   const empty = words.length === 0;
@@ -13,11 +13,11 @@ export default function Transcript({ words, sentence, undo, clear }: ReturnType<
 
   return (
     <aside className="flex shrink-0 flex-col gap-3 rounded-3xl bg-white p-4 ring-1 ring-slate-200 lg:min-h-0 lg:p-7">
-      <h2 className="hidden font-['Manrope'] text-xl font-extrabold lg:block">Your sentence</h2>
+      <h2 className="hidden font-['Bricolage_Grotesque'] text-xl font-bold lg:block">Your sentence</h2>
 
       {/* Reversed column keeps the newest words visible */}
       <div className="flex max-h-14 flex-col-reverse overflow-y-auto lg:max-h-64">
-        <p className={empty ? "text-slate-500" : "break-words font-['Manrope'] text-lg font-bold lg:text-3xl lg:leading-snug"}>
+        <p className={empty ? "text-slate-500" : "break-words font-['Bricolage_Grotesque'] text-lg font-bold lg:text-3xl lg:leading-snug"}>
           {empty ? "Recognized signs build a sentence here." : sentence}
         </p>
       </div>

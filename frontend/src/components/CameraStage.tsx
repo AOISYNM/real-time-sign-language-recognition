@@ -7,6 +7,7 @@ const MAX_FRAMES = 136;
 
 type Props = {
   videoRef: RefObject<HTMLVideoElement | null>;
+  canvasRef: RefObject<HTMLCanvasElement | null>;
   cameraOn: boolean;
   detection: Detection | null;
   prediction: PredictionResult | null;
@@ -26,8 +27,10 @@ export default function CameraStage(p: Props) {
         : "Ready for a sign";
 
   return (
-    <section className="relative min-h-0 flex-1 overflow-hidden rounded-3xl bg-slate-950">
+    <section className="relative min-h-0 flex-1 overflow-hidden rounded-3xl bg-slate-950 ring-4 ring-blue-500 shadow-[0_0_28px_6px_rgba(59,130,246,0.55)]">
       <video ref={p.videoRef} autoPlay playsInline muted className="absolute inset-0 size-full object-contain" />
+
+      <canvas ref={p.canvasRef} aria-hidden="true" className="pointer-events-none absolute inset-0 size-full object-contain" />
 
       {!p.cameraOn && (
         <p className="absolute inset-0 grid place-items-center px-10 text-center text-slate-300 lg:text-lg">
@@ -46,7 +49,7 @@ export default function CameraStage(p: Props) {
           <p className="rounded-md bg-black/55 px-2 py-1 text-sm">{activity}</p>
         )}
         {p.prediction && (
-          <p className="max-w-full break-words rounded-xl bg-black/75 px-4 py-2 font-['Manrope'] text-3xl font-extrabold lg:text-6xl">
+          <p className="max-w-full break-words rounded-xl bg-black/75 px-4 py-2 font-['Bricolage_Grotesque'] text-3xl font-bold lg:text-6xl">
             {p.prediction.prediction}
             <span className="ml-3 align-middle text-sm font-bold text-slate-300 lg:text-lg">
               {Math.round(p.prediction.confidence * 100)}%
@@ -56,7 +59,7 @@ export default function CameraStage(p: Props) {
       </div>
 
       <div
-        className="absolute bottom-0 left-0 h-1.5 bg-indigo-400"
+        className="absolute bottom-0 left-0 h-1.5 bg-blue-400"
         style={{ width: `${Math.min(p.bufferCount / MAX_FRAMES, 1) * 100}%` }}
       />
     </section>

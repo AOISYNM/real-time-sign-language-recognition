@@ -6,7 +6,6 @@ type GestureFrame = {
 
 const LEFT_HAND_START = 101;
 const RIGHT_HAND_START = 122;
-const HAND_LANDMARK_COUNT = 42;
 const COORDS_PER_LANDMARK = 3;
 
 const MOVEMENT_THRESHOLD = 0.015;

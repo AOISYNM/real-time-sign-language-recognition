@@ -1,4 +1,3 @@
-
 import { initializeLandmarker } from "./landmarkDetector";
 import { mapLandmarks } from "./landmarkMapper";
 
@@ -14,6 +13,7 @@ export function processFrame(
     const mapped = mapLandmarks(result);
 
     return {
+      landmarks: result,
       features: mapped.features,
       masks: mapped.masks,
       faceDetected: (result.faceLandmarks?.length ?? 0) > 0,

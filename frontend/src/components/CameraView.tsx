@@ -10,13 +10,14 @@ export default function CameraView() {
   const transcript = useTranscript(r.prediction);
 
   return (
-    <main className="flex h-dvh flex-col gap-3 overflow-hidden bg-slate-50 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] font-['Inter'] text-slate-900 lg:gap-5 lg:p-8">
+    <main className="flex h-dvh flex-col gap-3 overflow-hidden bg-[#EEF1F6] p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] font-['Instrument_Sans'] text-slate-900 lg:gap-5 lg:p-8">
       <Header status={r.status} live={r.cameraOn} />
 
       <div className="flex min-h-0 flex-1 flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-[minmax(0,1fr)] lg:gap-6">
         <div className="flex min-h-0 flex-1 flex-col gap-3">
           <CameraStage
             videoRef={r.videoRef}
+            canvasRef={r.canvasRef}
             cameraOn={r.cameraOn}
             detection={r.detection}
             prediction={r.prediction}
@@ -30,6 +31,8 @@ export default function CameraView() {
             modelReady={r.modelReady}
             onStart={r.start}
             onStop={r.stop}
+            showLandmarks={r.showLandmarks}
+            onToggleLandmarks={r.toggleLandmarks}
           />
         </div>
 
