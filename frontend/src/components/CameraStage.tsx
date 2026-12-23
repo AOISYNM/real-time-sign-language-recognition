@@ -1,48 +1,64 @@
 import type { RefObject } from "react";
 import type { Detection } from "../hooks/useSignRecognition";
+import type { PredictionResult } from "../utils/websocket";
+import BodyMap from "./BodyMap";
 
-const PARTS: [keyof Detection, string][] = [
-  ["face", "Face"],
-  ["pose", "Body"],
-  ["leftHand", "Left hand"],
-  ["rightHand", "Right hand"],
-];
+const MAX_FRAMES = 136;
 
 type Props = {
   videoRef: RefObject<HTMLVideoElement | null>;
   cameraOn: boolean;
   detection: Detection | null;
+  prediction: PredictionResult | null;
+  signing: boolean;
+  predicting: boolean;
+  bufferCount: number;
 };
 
-export default function CameraStage({ videoRef, cameraOn, detection }: Props) {
+export default function CameraStage(p: Props) {
+  const noHands = !p.detection?.leftHand && !p.detection?.rightHand;
+  const activity = p.signing
+    ? "Reading your sign…"
+    : p.predicting
+      ? "Recognizing…"
+      : noHands
+        ? "Show your hands"
+        : "Ready for a sign";
+
   return (
-    <section className="flex flex-col gap-3">
-      <div className="relative aspect-[3/4] max-h-[65vh] w-full overflow-hidden rounded-3xl bg-slate-900 sm:aspect-video">
-        {/* object-contain: everything the model sees stays visible */}
-        <video ref={videoRef} autoPlay playsInline muted className="size-full object-contain" />
-        {!cameraOn && (
-          <p className="absolute inset-0 grid place-items-center px-8 text-center text-sm text-slate-300">
-            Start the camera, then keep your face and hands in view.
+    <section className="relative min-h-0 flex-1 overflow-hidden rounded-3xl bg-slate-950">
+      <video ref={p.videoRef} autoPlay playsInline muted className="absolute inset-0 size-full object-contain" />
+
+      {!p.cameraOn && (
+        <p className="absolute inset-0 grid place-items-center px-10 text-center text-slate-300 lg:text-lg">
+          Start the camera, then keep your face and hands in view.
+        </p>
+      )}
+
+      {p.cameraOn && (
+        <div className="absolute right-3 top-3 lg:right-5 lg:top-5">
+          <BodyMap detection={p.detection} />
+        </div>
+      )}
+
+      <div aria-live="polite" className="absolute inset-x-3 bottom-4 flex flex-col items-center gap-2 text-center text-white lg:bottom-6">
+        {p.cameraOn && (
+          <p className="rounded-md bg-black/55 px-2 py-1 text-sm">{activity}</p>
+        )}
+        {p.prediction && (
+          <p className="max-w-full break-words rounded-xl bg-black/75 px-4 py-2 font-['Manrope'] text-3xl font-extrabold lg:text-6xl">
+            {p.prediction.prediction}
+            <span className="ml-3 align-middle text-sm font-bold text-slate-300 lg:text-lg">
+              {Math.round(p.prediction.confidence * 100)}%
+            </span>
           </p>
         )}
       </div>
 
-      <ul className="flex flex-wrap gap-2">
-        {PARTS.map(([key, label]) => {
-          const seen = detection?.[key] ?? false;
-          return (
-            <li
-              key={key}
-              className={`rounded-full px-3 py-1 text-xs font-medium ${
-                seen ? "bg-emerald-100 text-emerald-800" : "bg-slate-200/70 text-slate-500"
-              }`}
-            >
-              {label}
-              <span className="sr-only">{seen ? " detected" : " not detected"}</span>
-            </li>
-          );
-        })}
-      </ul>
+      <div
+        className="absolute bottom-0 left-0 h-1.5 bg-indigo-400"
+        style={{ width: `${Math.min(p.bufferCount / MAX_FRAMES, 1) * 100}%` }}
+      />
     </section>
   );
 }

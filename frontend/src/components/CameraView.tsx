@@ -1,37 +1,39 @@
 import { useSignRecognition } from "../hooks/useSignRecognition";
+import { useTranscript } from "../hooks/useTranscript";
 import Header from "./Header";
 import CameraStage from "./CameraStage";
-import PredictionPanel from "./PredictionPanel";
 import Controls from "./Controls";
+import Transcript from "./Transcript";
 
 export default function CameraView() {
   const r = useSignRecognition();
+  const transcript = useTranscript(r.prediction);
 
   return (
-    <main className="min-h-dvh bg-slate-50 px-4 py-6 font-['Inter'] text-slate-900 sm:px-8">
-      <div className="mx-auto flex max-w-5xl flex-col gap-5">
-        <Header status={r.status} live={r.cameraOn} />
+    <main className="flex h-dvh flex-col gap-3 overflow-hidden bg-slate-50 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] font-['Inter'] text-slate-900 lg:gap-5 lg:p-8">
+      <Header status={r.status} live={r.cameraOn} />
 
-        <div className="grid gap-5 lg:grid-cols-[1.7fr_1fr] lg:items-start">
-          <CameraStage videoRef={r.videoRef} cameraOn={r.cameraOn} detection={r.detection} />
-
-          <div className="flex flex-col gap-4">
-            <PredictionPanel
-              prediction={r.prediction}
-              cameraOn={r.cameraOn}
-              signing={r.signing}
-              predicting={r.predicting}
-              bufferCount={r.bufferCount}
-            />
-            <Controls
-              cameraOn={r.cameraOn}
-              starting={r.starting}
-              modelReady={r.modelReady}
-              onStart={r.start}
-              onStop={r.stop}
-            />
-          </div>
+      <div className="flex min-h-0 flex-1 flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-[minmax(0,1fr)] lg:gap-6">
+        <div className="flex min-h-0 flex-1 flex-col gap-3">
+          <CameraStage
+            videoRef={r.videoRef}
+            cameraOn={r.cameraOn}
+            detection={r.detection}
+            prediction={r.prediction}
+            signing={r.signing}
+            predicting={r.predicting}
+            bufferCount={r.bufferCount}
+          />
+          <Controls
+            cameraOn={r.cameraOn}
+            starting={r.starting}
+            modelReady={r.modelReady}
+            onStart={r.start}
+            onStop={r.stop}
+          />
         </div>
+
+        <Transcript {...transcript} />
       </div>
     </main>
   );
