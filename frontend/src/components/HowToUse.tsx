@@ -41,6 +41,14 @@ export default function HowToUse({ ready }: { ready: boolean }) {
           ))}
         </ul>
       </section>
+
+      <section className="rounded-2xl p-4 ring-1 ring-blue-200">
+        <h3 className="font-['Bricolage_Grotesque'] font-bold">Try an example: “nose”</h3>
+        <p className="mt-2 text-sm leading-relaxed text-slate-700">
+          Start the camera, raise your index finger, point to your nose and hold it there
+          for about a second. The word “nose” should appear on the video.
+        </p>
+      </section>
     </Modal>
   );
 }
