@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import Modal from "./Modal";
 
 const REPO = "https://github.com/AOISYNM/real-time-sign-language-recognition";
 
@@ -11,46 +11,18 @@ const SECTIONS = [
 ];
 
 export default function AboutDialog() {
-  const dialog = useRef<HTMLDialogElement>(null);
-
   return (
-    <>
-      <button
-        type="button"
-        onClick={() => dialog.current?.showModal()}
-        className="min-h-10 shrink-0 rounded-xl bg-white px-4 text-sm font-semibold text-blue-700 ring-1 ring-blue-200 hover:bg-blue-50"
-      >
-        About
-      </button>
+    <Modal trigger="About" title="About this project">
+      {SECTIONS.map(([title, text]) => (
+        <section key={title}>
+          <h3 className="font-['Bricolage_Grotesque'] font-bold">{title}</h3>
+          <p className="mt-1 text-sm leading-relaxed text-slate-600">{text}</p>
+        </section>
+      ))}
 
-      <dialog
-        ref={dialog}
-        aria-labelledby="about-title"
-        onClick={(e) => e.target === e.currentTarget && dialog.current?.close()}
-        className="m-auto max-h-[85dvh] w-[min(36rem,92vw)] rounded-3xl bg-white p-0 text-slate-900 backdrop:bg-slate-900/60"
-      >
-        <div className="flex flex-col gap-5 p-6 lg:p-8">
-          <div className="flex items-center justify-between gap-4">
-            <h2 id="about-title" className="font-['Bricolage_Grotesque'] text-2xl font-bold">
-              About this project
-            </h2>
-            <button type="button" onClick={() => dialog.current?.close()} className="min-h-10 rounded-xl px-3 text-sm font-semibold ring-1 ring-slate-200 hover:bg-slate-100">
-              Close
-            </button>
-          </div>
-
-          {SECTIONS.map(([title, text]) => (
-            <section key={title}>
-              <h3 className="font-['Bricolage_Grotesque'] font-bold">{title}</h3>
-              <p className="mt-1 text-sm leading-relaxed text-slate-600">{text}</p>
-            </section>
-          ))}
-
-          <a href={REPO} target="_blank" rel="noreferrer" className="font-semibold text-blue-700 underline underline-offset-4">
-            View the code on GitHub
-          </a>
-        </div>
-      </dialog>
-    </>
+      <a href={REPO} target="_blank" rel="noreferrer" className="font-semibold text-blue-700 underline underline-offset-4">
+        View the code on GitHub
+      </a>
+    </Modal>
   );
 }

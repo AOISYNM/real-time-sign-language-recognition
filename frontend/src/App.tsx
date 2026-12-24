@@ -10,7 +10,7 @@ function App() {
     <>
       {/* Mounted but hidden, so hand tracking loads while the server wakes */}
       <div className={ready ? undefined : "invisible"}>
-        <CameraView />
+        <CameraView ready={ready} />
       </div>
       {!ready && (
         <WakeScreen failed={state === "failed"} seconds={seconds} onRetry={tryAgain} />

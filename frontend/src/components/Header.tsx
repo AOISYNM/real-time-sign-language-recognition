@@ -1,6 +1,7 @@
 import AboutDialog from "./AboutDialog";
+import HowToUse from "./HowToUse";
 
-export default function Header({ status, live }: { status: string; live: boolean }) {
+export default function Header({ status, live, ready }: { status: string; live: boolean; ready: boolean }) {
   return (
     <header className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 sm:grid-cols-[1fr_auto_auto]">
       <h1 className="flex items-center gap-2 font-['Bricolage_Grotesque'] text-lg font-bold leading-tight tracking-tight sm:text-2xl lg:text-3xl">
@@ -11,7 +12,10 @@ export default function Header({ status, live }: { status: string; live: boolean
         <span className={`size-2 shrink-0 rounded-full ${live ? "bg-emerald-500" : "bg-slate-400"}`} />
         {status}
       </p>
-      <AboutDialog />
+      <div className="flex gap-2">
+        <HowToUse ready={ready} />
+        <AboutDialog />
+      </div>
     </header>
   );
 }
