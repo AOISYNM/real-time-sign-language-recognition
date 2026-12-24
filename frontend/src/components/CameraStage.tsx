@@ -28,9 +28,9 @@ export default function CameraStage(p: Props) {
 
   return (
     <section className="relative min-h-0 flex-1 overflow-hidden rounded-3xl bg-slate-950 ring-4 ring-blue-500 shadow-[0_0_28px_6px_rgba(59,130,246,0.55)]">
-      <video ref={p.videoRef} autoPlay playsInline muted className="absolute inset-0 size-full object-contain" />
+      <video ref={p.videoRef} autoPlay playsInline muted className="absolute inset-0 -scale-x-100 size-full object-contain" />
 
-      <canvas ref={p.canvasRef} aria-hidden="true" className="pointer-events-none absolute inset-0 size-full object-contain" />
+      <canvas ref={p.canvasRef} aria-hidden="true" className="pointer-events-none absolute inset-0 -scale-x-100 size-full object-contain" />
 
       {!p.cameraOn && (
         <p className="absolute inset-0 grid place-items-center px-10 text-center text-slate-300 lg:text-lg">
